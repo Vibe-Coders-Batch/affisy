@@ -2,8 +2,53 @@ import { site } from '@/utilities/site'
 
 export type LinkKind = 'internal' | 'affiliate' | 'external' | 'unsafe'
 
-const AFFILIATE_HOST =
-  /(?:^|\.)(?:hop\.clickbank\.net|clickbank\.(?:net|com)|shareasale\.com|anrdoezrs\.net|dpbolvw\.net|tkqlhce\.com|jdoqocy\.com|kqzyfj\.com|awin1\.com|flexlinks\.com|impact\.com|pntra\.com|pntrs\.com|partnerize\.com)$/i
+// Hosts that exist to redirect or attribute affiliate traffic. Merchant sites such as
+// Amazon stay ordinary links unless the URL itself carries an affiliate parameter.
+const AFFILIATE_HOSTS = [
+  'hop.clickbank.net',
+  'clickbank.net',
+  'clickbank.com',
+  'shareasale.com',
+  'anrdoezrs.net',
+  'dpbolvw.net',
+  'tkqlhce.com',
+  'jdoqocy.com',
+  'kqzyfj.com',
+  'emjcd.com',
+  'qksrv.net',
+  'awin1.com',
+  'zenaps.com',
+  'flexlinks.com',
+  'impact.com',
+  'sjv.io',
+  'pxf.io',
+  'pntra.com',
+  'pntrs.com',
+  'pntrac.com',
+  'pjtra.com',
+  'pjatr.com',
+  'gopjn.com',
+  'partnerize.com',
+  'prf.hn',
+  'digistore24.com',
+  'checkout-ds24.com',
+  'warriorplus.com',
+  'jvzoo.com',
+  'buygoods.com',
+  'linksynergy.com',
+  'avantlink.com',
+  'skimresources.com',
+  'redirectingat.com',
+  'viglink.com',
+  'webgains.com',
+  'tradedoubler.com',
+  'admitad.com',
+]
+
+const AFFILIATE_HOST = new RegExp(
+  `(?:^|\\.)(?:${AFFILIATE_HOSTS.map((host) => host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`,
+  'i',
+)
 
 export function classifyHref(href: string): LinkKind {
   const value = href.trim()

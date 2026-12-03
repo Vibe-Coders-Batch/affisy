@@ -163,7 +163,7 @@ export const Posts: CollectionConfig<'posts'> = {
               defaultValue: false,
               admin: {
                 description:
-                  'Off by default. Turn on to add a noindex tag and leave the post out of the XML sitemap.',
+                  'Off by default. Turn on to add a noindex tag, leave the post out of the XML sitemap, and hide it from public listings and related links.',
               },
             },
             {

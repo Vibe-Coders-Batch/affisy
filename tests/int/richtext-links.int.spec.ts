@@ -97,6 +97,12 @@ describe('Lexical body links', () => {
     expect(classifyHref('https://hop.clickbank.net/?affiliate=pointerr&vendor=LOSTREC')).toBe(
       'affiliate',
     )
+    expect(classifyHref('https://www.checkout-ds24.com/product/12345')).toBe('affiliate')
+    expect(classifyHref('https://www.digistore24.com/redir/12345/partner/')).toBe('affiliate')
+    expect(classifyHref('https://warriorplus.com/o2/a/example/1')).toBe('affiliate')
+    expect(anchorAttributes('https://www.digistore24.com/redir/12345/partner/')?.rel).toBe(
+      'sponsored nofollow noopener',
+    )
     expect(classifyHref('javascript:alert(1)')).toBe('unsafe')
     expect(anchorAttributes('javascript:alert(1)')).toBeNull()
   })

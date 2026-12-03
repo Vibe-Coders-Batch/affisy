@@ -14,7 +14,10 @@ export const getPublicPosts = unstable_cache(
       import('payload'),
     ])
     const payload = await getPayload({ config })
-    const where: Where = { _status: { equals: 'published' } }
+    const where: Where = {
+      _status: { equals: 'published' },
+      'meta.noindex': { not_equals: true },
+    }
     if (category) {
       const categories = await payload.find({
         collection: 'categories',
@@ -78,6 +81,6 @@ export const getPublicPosts = unstable_cache(
       },
     })
   },
-  ['public-post-cards-v1'],
+  ['public-post-cards-v2'],
   { tags: [publicPostsTag], revalidate: 300 },
 )

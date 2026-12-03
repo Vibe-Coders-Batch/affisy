@@ -26,17 +26,29 @@ const PaginationItem: React.FC<
 
 type PaginationLinkProps = {
   isActive?: boolean
+  disabled?: boolean
+  href?: string
 } & Pick<ButtonProps, 'size'> &
-  React.ComponentProps<'button'>
+  Omit<React.ComponentProps<'a'>, 'href'>
 
-const PaginationLink = ({ className, isActive, size = 'icon', ...props }: PaginationLinkProps) => (
-  <button
+const PaginationLink = ({
+  className,
+  isActive,
+  size = 'icon',
+  disabled,
+  href,
+  ...props
+}: PaginationLinkProps) => (
+  <a
     aria-current={isActive ? 'page' : undefined}
+    aria-disabled={disabled || undefined}
+    href={disabled ? undefined : href}
     className={cn(
       buttonVariants({
         size,
         variant: isActive ? 'outline' : 'ghost',
       }),
+      disabled && 'pointer-events-none opacity-50',
       className,
     )}
     {...props}

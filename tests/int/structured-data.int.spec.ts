@@ -57,13 +57,49 @@ describe('Structured data', () => {
       'https://blogs.shoppercove.com/posts/prodentim-review',
     )
     const types = data['@graph'].map((node) => node['@type'])
-    expect(types).toEqual(['BlogPosting', 'BreadcrumbList', 'Review', 'FAQPage'])
-    const review = data['@graph'].find((node) => node['@type'] === 'Review')
-    expect(review).toMatchObject({
-      reviewBody: 'A cautious first look.',
-      reviewRating: { ratingValue: 4, bestRating: 5 },
-      itemReviewed: { '@type': 'Product', name: 'ProDentim' },
+    expect(types).toEqual(['BlogPosting', 'BreadcrumbList', 'Product', 'FAQPage'])
+    const crumbs = data['@graph'].find((node) => node['@type'] === 'BreadcrumbList') as {
+      name: string
+      itemListElement: { name: string; item: { name: string } }[]
+    }
+    expect(crumbs.name).toBe('Breadcrumb')
+    expect(crumbs.itemListElement.map((item) => item.name)).toEqual([
+      'Home',
+      'The journal',
+      'ProDentim Review (2026)',
+    ])
+    expect(crumbs.itemListElement.every((item) => item.name && item.item.name)).toBe(true)
+    const product = data['@graph'].find((node) => node['@type'] === 'Product')
+    expect(product).toMatchObject({
+      name: 'ProDentim',
+      review: {
+        '@type': 'Review',
+        reviewBody: 'A cautious first look.',
+        author: [{ '@type': 'Person', name: 'Alex Editor' }],
+        reviewRating: { ratingValue: 4, bestRating: 5 },
+      },
     })
+    const unrated = postStructuredData(
+      {
+        title: 'Complete Plant-Based Cookbook review',
+        publishedAt: '2026-09-19T00:00:00.000Z',
+        updatedAt: '2026-09-19T00:00:00.000Z',
+        content: null as unknown as Post['content'],
+        review: { summary: 'Start with the smaller package.' } as Post['review'],
+      },
+      'https://blogs.shoppercove.com/posts/complete-plant-based-cookbook-review',
+    )
+    const unratedProduct = unrated['@graph'].find((node) => node['@type'] === 'Product') as {
+      review: Record<string, unknown>
+    }
+    expect(unratedProduct.review).toMatchObject({
+      '@type': 'Review',
+      author: { name: 'ShopperCove' },
+      reviewBody: 'Start with the smaller package.',
+    })
+    expect(unratedProduct.review).not.toHaveProperty('reviewRating')
+    expect(unratedProduct).not.toHaveProperty('aggregateRating')
+    expect(unratedProduct).not.toHaveProperty('offers')
     const serialized = jsonLD(data)
     expect(serialized).not.toContain('<')
     expect(JSON.parse(serialized)['@context']).toBe('https://schema.org')

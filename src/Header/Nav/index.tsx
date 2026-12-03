@@ -8,9 +8,14 @@ import { CMSLink } from '@/components/Link'
 
 const links = [
   { href: '/posts', label: 'The journal' },
+  { href: '/about', label: 'About' },
   { href: '/#topics', label: 'Explore topics' },
   { href: '/editorial-policy', label: 'Our approach' },
 ]
+
+function isDuplicateAbout(link: { label?: string | null; url?: string | null }) {
+  return link.url === '/about' || link.label === 'About'
+}
 
 export const HeaderNav = ({ data }: { data: HeaderType }) => {
   const [open, setOpen] = useState(false)
@@ -22,9 +27,9 @@ export const HeaderNav = ({ data }: { data: HeaderType }) => {
             {link.label}
           </Link>
         ))}
-        {data.navItems?.map(({ link }, i) => (
-          <CMSLink key={i} {...link} className="text-sm" />
-        ))}
+        {data.navItems?.map(({ link }, i) =>
+          isDuplicateAbout(link) ? null : <CMSLink key={i} {...link} className="text-sm" />,
+        )}
       </nav>
       <div className="flex items-center gap-3">
         <Link href="/search" aria-label="Search articles" className="p-2">
@@ -56,11 +61,13 @@ export const HeaderNav = ({ data }: { data: HeaderType }) => {
               {link.label}
             </Link>
           ))}
-          {data.navItems?.map(({ link }, i) => (
-            <div className="py-3" key={i} onClick={() => setOpen(false)}>
-              <CMSLink {...link} />
-            </div>
-          ))}
+          {data.navItems?.map(({ link }, i) =>
+            isDuplicateAbout(link) ? null : (
+              <div className="py-3" key={i} onClick={() => setOpen(false)}>
+                <CMSLink {...link} />
+              </div>
+            ),
+          )}
         </nav>
       )}
     </>
