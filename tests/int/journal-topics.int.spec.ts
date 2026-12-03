@@ -116,7 +116,7 @@ describe('Public journal topics', () => {
       { slug: 'food-kitchen', count: 1 },
       { slug: 'home-garden', count: 1 },
     ])
-    expect(cache).toHaveBeenCalledWith(expect.any(Function), ['public-journal-v1'], {
+    expect(cache).toHaveBeenCalledWith(expect.any(Function), ['public-journal-v2'], {
       tags: ['public-post-cards'],
       revalidate: 300,
     })
@@ -128,7 +128,10 @@ describe('Public journal topics', () => {
       pagination: false,
       limit: 0,
       sort: '-publishedAt',
-      where: { _status: { equals: 'published' } },
+      where: {
+        _status: { equals: 'published' },
+        'meta.noindex': { not_equals: true },
+      },
       select: {
         title: true,
         slug: true,
@@ -162,6 +165,7 @@ describe('Public journal topics', () => {
       limit: 6,
       where: {
         _status: { equals: 'published' },
+        'meta.noindex': { not_equals: true },
         categories: { in: ['legacy-category-id'] },
         id: { equals: 'article-id' },
         or: [
@@ -189,6 +193,11 @@ describe('Public journal topics', () => {
         _status: 'published',
       },
       { ...post('draft', 'draft-music-course', ['learning-hobbies']), _status: 'draft' },
+      {
+        ...post('hidden', 'hidden-music-course', ['learning-hobbies']),
+        _status: 'published',
+        meta: { noindex: true },
+      },
     ]
     find.mockImplementation(async (options) => {
       if (options.collection === 'categories') return { docs: [{ id: 'learning-hobbies' }] }
@@ -204,6 +213,7 @@ describe('Public journal topics', () => {
     expect(find).toHaveBeenCalledTimes(1)
     expect(find.mock.calls[0][0].where).toEqual({
       _status: { equals: 'published' },
+      'meta.noindex': { not_equals: true },
       slug: { in: [] },
     })
   })
@@ -217,15 +227,28 @@ type TestWhere = {
 
 // Evaluate the emitted predicate against fixtures to exercise the interaction
 // between curated matches, category fallbacks, and publication status.
+function valueAt(doc: object, field: string): unknown {
+  return field.split('.').reduce<unknown>((current, key) => {
+    if (!current || typeof current !== 'object') return undefined
+    return (current as Record<string, unknown>)[key]
+  }, doc)
+}
+
 function matchesWhere(doc: PublicJournalPost & Pick<Post, '_status'>, where: TestWhere): boolean {
   return Object.entries(where).every(([field, condition]) => {
     if (field === 'and') return (condition as TestWhere[]).every((part) => matchesWhere(doc, part))
     if (field === 'or') return (condition as TestWhere[]).some((part) => matchesWhere(doc, part))
-    const value = doc[field as keyof typeof doc]
+    const value = valueAt(doc, field)
     const values: unknown[] = Array.isArray(value)
-      ? value.map((item) => (typeof item === 'object' ? item.id : item))
+      ? value.map((item) => (item && typeof item === 'object' && 'id' in item ? item.id : item))
       : [value]
-    const rule = condition as { equals?: unknown; in?: unknown[]; not_in?: unknown[] }
+    const rule = condition as {
+      equals?: unknown
+      in?: unknown[]
+      not_in?: unknown[]
+      not_equals?: unknown
+    }
+    if ('not_equals' in rule) return !values.includes(rule.not_equals)
     if ('equals' in rule) return values.includes(rule.equals)
     if (rule.in) return values.some((item) => rule.in?.includes(item))
     if (rule.not_in) return values.every((item) => !rule.not_in?.includes(item))

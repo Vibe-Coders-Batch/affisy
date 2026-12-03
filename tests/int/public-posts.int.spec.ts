@@ -22,7 +22,7 @@ describe('Public article listings', () => {
   it('caches only public card fields with bounded freshness', async () => {
     find.mockResolvedValue({ docs: [], totalPages: 0 })
     await getPublicPosts('', 2, 12, 'knife')
-    expect(cache).toHaveBeenCalledWith(expect.any(Function), ['public-post-cards-v1'], {
+    expect(cache).toHaveBeenCalledWith(expect.any(Function), ['public-post-cards-v2'], {
       tags: ['public-post-cards'],
       revalidate: 300,
     })
@@ -32,7 +32,11 @@ describe('Public article listings', () => {
         draft: false,
         overrideAccess: false,
         page: 2,
-        where: { _status: { equals: 'published' }, or: expect.any(Array) },
+        where: {
+          _status: { equals: 'published' },
+          'meta.noindex': { not_equals: true },
+          or: expect.any(Array),
+        },
         select: {
           title: true,
           slug: true,
@@ -49,6 +53,7 @@ describe('Public article listings', () => {
     await getPublicPosts('unknown')
     expect(find.mock.calls[1][0].where).toEqual({
       _status: { equals: 'published' },
+      'meta.noindex': { not_equals: true },
       categories: { in: [] },
     })
   })

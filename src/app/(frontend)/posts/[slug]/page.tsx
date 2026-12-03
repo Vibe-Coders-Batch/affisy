@@ -16,6 +16,7 @@ import type { Post } from '@/payload-types'
 import Link from 'next/link'
 import { articleDetails } from '@/utilities/article'
 import { postStructuredData } from '@/utilities/structuredData'
+import { isPubliclyListedPost } from '@/utilities/listedPosts'
 import { relatedCategoryIDs } from '@/utilities/relatedReviews'
 import { siteURL } from '@/utilities/site'
 
@@ -235,7 +236,7 @@ const queryPostBySlug = cache(async ({ slug }: { slug: string }) => {
 const queryRelatedReviews = cache(async (post: Post) => {
   const categoryIDs = relatedCategoryIDs(post.categories)
   const manual = (post.relatedPosts || []).filter(
-    (item): item is Post => typeof item === 'object' && item._status !== 'draft',
+    (item): item is Post => typeof item === 'object' && isPubliclyListedPost(item),
   )
   if (!categoryIDs.length) return manual.slice(0, 3)
   const payload = await getPayload({ config: configPromise })
@@ -259,7 +260,9 @@ const queryRelatedReviews = cache(async (post: Post) => {
   const seen = new Set<string>()
   return [...manual, ...result.docs]
     .filter((item) => {
-      if (!item.slug || item.id === post.id || seen.has(item.id)) return false
+      if (!item.slug || item.id === post.id || seen.has(item.id) || !isPubliclyListedPost(item)) {
+        return false
+      }
       seen.add(item.id)
       return true
     })

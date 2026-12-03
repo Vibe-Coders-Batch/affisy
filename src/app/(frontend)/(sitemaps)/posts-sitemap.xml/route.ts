@@ -2,6 +2,7 @@ import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { journalListingPageCount } from '@/utilities/journalPages'
 import { site } from '@/utilities/site'
 
 const getPostsSitemap = unstable_cache(
@@ -25,18 +26,19 @@ const getPostsSitemap = unstable_cache(
       },
     })
 
-    const sitemap = results.docs
-      ? results.docs
-          .filter((post) => Boolean(post?.slug))
-          .map((post) => ({
-            loc: `${SITE_URL}/posts/${post?.slug}`,
-            lastmod: post.updatedAt,
-          }))
-      : []
+    const posts = results.docs?.filter((post) => Boolean(post?.slug)) || []
+    const sitemap: { loc: string; lastmod?: string }[] = posts.map((post) => ({
+      loc: `${SITE_URL}/posts/${post.slug}`,
+      lastmod: post.updatedAt,
+    }))
+    const pageCount = journalListingPageCount(posts.length)
+    for (let page = 2; page <= pageCount; page += 1) {
+      sitemap.push({ loc: `${SITE_URL}/posts/page/${page}` })
+    }
 
     return sitemap
   },
-  ['posts-sitemap-v2', site.url],
+  ['posts-sitemap-v3', site.url],
   {
     tags: ['posts-sitemap'],
     // Standalone CMS scripts skip Next.js cache invalidation.

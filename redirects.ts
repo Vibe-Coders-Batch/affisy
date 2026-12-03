@@ -30,6 +30,11 @@ export const redirects: NextConfig['redirects'] = async () => {
       destination: '/posts/matsato-osuren-knife-review',
       permanent: true,
     },
+    {
+      source: '/posts/start-affiliate-marketing-for-beginners',
+      destination: '/posts',
+      permanent: true,
+    },
     internetExplorerRedirect,
   ]
 }

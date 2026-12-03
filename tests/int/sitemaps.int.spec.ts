@@ -79,6 +79,19 @@ describe('Sitemaps', () => {
     })
   })
 
+  it('adds path-based journal pages once a listing needs a second page', async () => {
+    find.mockResolvedValueOnce({
+      docs: Array.from({ length: 13 }, (_, index) => ({
+        slug: `story-${index}`,
+        updatedAt: '2026-10-27T04:11:02.833Z',
+      })),
+    })
+    const xml = await (await getPostsSitemap()).text()
+    expect(xml).toContain(`${site.url}/posts/page/2`)
+    expect(xml).not.toContain(`${site.url}/posts/page/3`)
+    expect(xml).not.toContain('?page=')
+  })
+
   it('keeps the home and public pages in the live sitemap without inventing journal dates', async () => {
     const updatedAt = '2026-10-08T12:00:00.000Z'
     find.mockResolvedValueOnce({
@@ -102,6 +115,7 @@ describe('Sitemaps', () => {
     expect(dates.get(`${site.url}/contact`)).toBe(updatedAt)
     expect(dates.has(`${site.url}/editorial-policy`)).toBe(true)
     expect(dates.has(`${site.url}/terms`)).toBe(false)
+    expect(dates.has(`${site.url}/about`)).toBe(true)
     expect(dates.has(`${site.url}/posts`)).toBe(true)
     expect(dates.get(`${site.url}/posts`)).toBeUndefined()
     expect(dates.size).toBe(urls.length)

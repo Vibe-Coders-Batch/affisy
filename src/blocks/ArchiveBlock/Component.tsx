@@ -6,6 +6,7 @@ import React from 'react'
 import RichText from '@/components/RichText'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
+import { isPubliclyListedPost } from '@/utilities/listedPosts'
 
 export const ArchiveBlock: React.FC<
   ArchiveBlockProps & {
@@ -29,24 +30,27 @@ export const ArchiveBlock: React.FC<
     const fetchedPosts = await payload.find({
       collection: 'posts',
       depth: 1,
+      draft: false,
       limit,
-      ...(flattenedCategories && flattenedCategories.length > 0
-        ? {
-            where: {
-              categories: {
-                in: flattenedCategories,
-              },
-            },
-          }
-        : {}),
+      overrideAccess: false,
+      where: {
+        and: [
+          { _status: { equals: 'published' } },
+          { 'meta.noindex': { not_equals: true } },
+          ...(flattenedCategories && flattenedCategories.length > 0
+            ? [{ categories: { in: flattenedCategories } }]
+            : []),
+        ],
+      },
     })
 
     posts = fetchedPosts.docs
   } else {
     if (selectedDocs?.length) {
-      const filteredSelectedPosts = selectedDocs.map((post) => {
-        if (typeof post.value === 'object') return post.value
-      }) as Post[]
+      const filteredSelectedPosts = selectedDocs.flatMap((post) => {
+        if (typeof post.value !== 'object') return []
+        return isPubliclyListedPost(post.value) ? [post.value] : []
+      })
 
       posts = filteredSelectedPosts
     }

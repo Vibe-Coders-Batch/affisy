@@ -80,6 +80,43 @@ function authorEntities(post: Pick<Post, 'populatedAuthors'>) {
   return { '@type': 'Organization', name: site.name, url: site.url }
 }
 
+function reviewAuthor(post: Pick<Post, 'populatedAuthors' | 'review'>) {
+  const reviewer = post.review?.reviewedBy?.name?.trim()
+  if (reviewer) return { '@type': 'Person', name: reviewer }
+  return authorEntities(post)
+}
+
+function crumb(position: number, name: string | null | undefined, url: string) {
+  const label = name?.trim() || 'Page'
+  return {
+    '@type': 'ListItem',
+    position,
+    name: label,
+    item: {
+      '@type': 'WebPage',
+      '@id': url,
+      name: label,
+      url,
+    },
+  }
+}
+
+function noteList(items?: { text?: string | null }[] | null) {
+  const names = (items || []).flatMap((item) => {
+    const name = item.text?.trim()
+    return name ? [name] : []
+  })
+  if (!names.length) return undefined
+  return {
+    '@type': 'ItemList',
+    itemListElement: names.map((name, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+    })),
+  }
+}
+
 function publisher() {
   return {
     '@type': 'Organization',
@@ -109,6 +146,7 @@ export function postStructuredData(
   const image = post.meta?.image || post.heroImage
   const imageURL = image && typeof image === 'object' ? mediaURL(image.url) : undefined
   const author = authorEntities(post)
+  const title = post.title?.trim() || 'Article'
   const product = reviewedProductName(post.title)
   const rating = ratingValue(post.review)
   const faqs = faqEntries(post.content)
@@ -116,9 +154,10 @@ export function postStructuredData(
     {
       '@type': 'BlogPosting',
       '@id': `${canonical}#article`,
-      headline: post.title,
+      name: title,
+      headline: title,
       description: post.meta?.description || undefined,
-      mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonical, name: title, url: canonical },
       url: canonical,
       datePublished: post.publishedAt || undefined,
       dateModified: post.updatedAt,
@@ -129,36 +168,48 @@ export function postStructuredData(
     {
       '@type': 'BreadcrumbList',
       '@id': `${canonical}#breadcrumb`,
+      name: 'Breadcrumb',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: siteURL('/') },
-        { '@type': 'ListItem', position: 2, name: 'The journal', item: siteURL('/posts') },
-        { '@type': 'ListItem', position: 3, name: post.title, item: canonical },
+        crumb(1, 'Home', siteURL('/')),
+        crumb(2, 'The journal', siteURL('/posts')),
+        crumb(3, title, canonical),
       ],
     },
   ]
   if (product && post.review?.summary) {
+    const positive = noteList(post.review.advantages)
+    const negative = noteList(post.review.considerations)
+    const statementCount =
+      (positive?.itemListElement.length ?? 0) + (negative?.itemListElement.length ?? 0)
     graph.push({
-      '@type': 'Review',
-      '@id': `${canonical}#review`,
-      name: post.title,
-      reviewBody: post.review.summary,
-      datePublished: post.publishedAt || undefined,
-      author,
+      '@type': 'Product',
+      '@id': `${canonical}#product`,
+      name: product,
       url: canonical,
-      ...(rating
-        ? {
-            reviewRating: {
-              '@type': 'Rating',
-              ratingValue: rating,
-              bestRating: 5,
-              worstRating: 1,
-            },
-          }
-        : {}),
-      itemReviewed: {
-        '@type': 'Product',
-        name: product,
+      review: {
+        '@type': 'Review',
+        '@id': `${canonical}#review`,
+        name: title,
+        reviewBody: post.review.summary,
+        datePublished: post.publishedAt || undefined,
+        author: reviewAuthor(post),
         url: canonical,
+        ...(rating
+          ? {
+              reviewRating: {
+                '@type': 'Rating',
+                ratingValue: rating,
+                bestRating: 5,
+                worstRating: 1,
+              },
+            }
+          : {}),
+        ...(statementCount >= 2
+          ? {
+              ...(positive ? { positiveNotes: positive } : {}),
+              ...(negative ? { negativeNotes: negative } : {}),
+            }
+          : {}),
       },
     })
   }

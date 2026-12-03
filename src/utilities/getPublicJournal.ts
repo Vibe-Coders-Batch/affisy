@@ -24,7 +24,10 @@ export const getPublicJournal = unstable_cache(
       pagination: false,
       limit: 0,
       sort: '-publishedAt',
-      where: { _status: { equals: 'published' } },
+      where: {
+        _status: { equals: 'published' },
+        'meta.noindex': { not_equals: true },
+      },
       select: {
         title: true,
         slug: true,
@@ -45,6 +48,6 @@ export const getPublicJournal = unstable_cache(
 
     return { posts, topics }
   },
-  ['public-journal-v1'],
+  ['public-journal-v2'],
   { tags: [publicPostsTag], revalidate: 300 },
 )
