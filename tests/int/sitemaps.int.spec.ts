@@ -46,9 +46,41 @@ describe('Sitemaps', () => {
         `${origin}/posts-sitemap.xml`,
       ])
       expect(readdirSync(publicDir).sort()).toEqual(['robots.txt', 'sitemap.xml'])
-      expect(readFileSync(join(publicDir, 'robots.txt'), 'utf8')).toContain(
-        `Sitemap: ${origin}/sitemap.xml`,
-      )
+      const robots = readFileSync(join(publicDir, 'robots.txt'), 'utf8')
+      expect(robots).toContain(`Sitemap: ${origin}/sitemap.xml`)
+      const groups = new Map<string, string[]>()
+      let agent = ''
+      for (const line of robots.split('\n')) {
+        const match = line.match(/^User-agent: (.+)$/)
+        if (match) {
+          agent = match[1]
+          groups.set(agent, [])
+          continue
+        }
+        if (agent && (line.startsWith('Allow: ') || line.startsWith('Disallow: '))) {
+          groups.get(agent)?.push(line)
+        }
+      }
+      for (const name of [
+        '*',
+        'Googlebot',
+        'Bingbot',
+        'GPTBot',
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'ClaudeBot',
+        'Claude-SearchBot',
+        'PerplexityBot',
+        'Google-Extended',
+        'Applebot-Extended',
+      ]) {
+        expect(groups.get(name)).toEqual([
+          'Allow: /',
+          'Disallow: /admin',
+          'Disallow: /api/',
+          'Disallow: /next/',
+        ])
+      }
     } finally {
       rmSync(cwd, { recursive: true, force: true })
     }
