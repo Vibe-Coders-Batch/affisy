@@ -57,6 +57,26 @@ describe('Public article listings', () => {
       categories: { in: [] },
     })
   })
+  it('does not revalidate while the admin create view saves an unpublished draft', async () => {
+    await revalidatePost({
+      operation: 'create',
+      doc: { slug: 'new-guide', _status: 'draft' },
+      previousDoc: {},
+      req: { context: {}, payload: { logger: { info: vi.fn() } } },
+    } as never)
+    expect(tag).not.toHaveBeenCalled()
+    expect(path).not.toHaveBeenCalled()
+  })
+  it('still revalidates when a post is created already published', async () => {
+    await revalidatePost({
+      operation: 'create',
+      doc: { slug: 'live-guide', _status: 'published' },
+      previousDoc: {},
+      req: { context: {}, payload: { logger: { info: vi.fn() } } },
+    } as never)
+    expect(tag).toHaveBeenCalledWith('public-post-cards', { expire: 0 })
+    expect(path).toHaveBeenCalledWith('/posts/live-guide')
+  })
   it('expires listing caches immediately on unpublication and deletion', async () => {
     const req = { context: {}, payload: { logger: { info: vi.fn() } } }
     await revalidatePost({

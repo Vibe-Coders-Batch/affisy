@@ -7,11 +7,18 @@ import { invalidatePostCards } from '@/hooks/revalidatePostCards'
 
 export const revalidatePost: CollectionAfterChangeHook<Post> = ({
   doc,
+  operation,
   previousDoc,
   req: { payload, context },
 }) => {
   if (!context.disableRevalidate) {
-    invalidatePostCards()
+    // The admin create view inserts this empty draft while the document server
+    // component is still rendering. Next.js throws if revalidateTag runs there,
+    // and the document view swallows that error, so the form never appears.
+    // A draft that has never been published is not in the public cache.
+    if (operation !== 'create' || doc._status === 'published') {
+      invalidatePostCards()
+    }
     if (doc._status === 'published') {
       const path = `/posts/${doc.slug}`
 
